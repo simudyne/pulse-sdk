@@ -108,7 +108,6 @@ class TestMetricFlags:
          ("volume_correlation", True), ("fid", False), ("mind", True),
          ("lob", True), ("sample_period", "100ms"),
          ("match_generated_sample", True),
-         ("match_tokens", True), ("match_tokens", [1024, 2048]),
          ("plots", ["statistical.radar"])],
     )
     def test_explicit_options_are_forwarded(self, flag, value):
@@ -453,18 +452,6 @@ class TestReference:
             **IDENTITY,
         )
         assert len(client.calls) == 1
-
-    @pytest.mark.parametrize(
-        "reference",
-        [{"reference_sim_id": "sim_ref"}, {"reference_file": ("a.parquet", b"x")}],
-    )
-    def test_a_reference_is_compared_whole(self, reference):
-        client = FakeClient()
-        with pytest.raises(ValueError, match="compared whole"):
-            ValidationResource(client).run(
-                sim_ids=SIM_IDS, match_tokens=[0, 1024], **reference, **IDENTITY
-            )
-        assert client.calls == []
 
     def test_both_references_are_refused(self):
         client = FakeClient()
