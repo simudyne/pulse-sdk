@@ -172,6 +172,7 @@ class SimulationResource:
         device: str = "",
         model_args: dict = None,
         start_time: str = "",
+        matching_rules: dict = None,
     ):
         """Submit a simulation run to be executed asynchronously.
 
@@ -241,6 +242,22 @@ class SimulationResource:
             There is no side: each scenario sets its own direction
             (flash_crash, gradual_selloff and trending_down sell; buy_panic
             and trending_up buy).
+        matching_rules : dict, optional
+            ABM only. Overrides how the exchange's book queues orders within a
+            price, for this run. Each exchange has its own rules (every venue
+            today: price-time, and a same-price size reduction keeps its
+            place); a key set here replaces the exchange's, a key left out
+            keeps it. Price always comes first. Keys:
+
+            - queue_priority (str): "price_time" (earliest order fills first)
+              or "price_size" (largest resting quantity first, ties by
+              arrival)
+            - amend_reduce_keeps_priority (bool): True keeps a same-price
+              reduction's place in the queue; False sends every amend to the
+              back. A price change or size increase always goes to the back.
+
+            Unknown keys or values are a 422. A run that only restates the
+            exchange's own rules shares its cached results.
         exec_algos : list of dict, optional
             Execution algorithms, same shape and meaning on both engines. Each
             entry needs "type":
@@ -503,6 +520,8 @@ class SimulationResource:
             payload["scenario"] = scenario
         if scenario_params is not None:
             payload["scenario_params"] = scenario_params
+        if matching_rules is not None:
+            payload["matching_rules"] = matching_rules
         if model_id:
             payload["model_id"] = model_id
         if duration_minutes is not None:
