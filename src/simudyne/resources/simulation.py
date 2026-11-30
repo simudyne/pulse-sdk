@@ -103,6 +103,70 @@ def _csv_text(value) -> str:
         f"not {type(value).__name__}"
     )
 
+
+def run_payload(
+    symbol: str = "",
+    cal_date: str = "",
+    provider: str = "",
+    exchange: str = "",
+    engine: str = "abm",
+    n_runs: int = None,
+    seed: int = 42,
+    scenario: str = None,
+    scenario_params: dict = None,
+    exec_algos: list = None,
+    model_id: str = "",
+    duration_minutes: float = None,
+    horizon: int = None,
+    device: str = "",
+    model_args: dict = None,
+    start_time: str = "",
+) -> dict:
+    """The request body of :meth:`SimulationResource.run`, shared with
+    :meth:`~simudyne.resources.fix.FixResource.run`, whose body is the same
+    request plus the live-session fields."""
+    payload = {"engine": engine, "seed": seed}
+
+    # The market identity is all-or-nothing on an FM run: sending a blank
+    # field is not the same as omitting it, since some-but-not-all is an
+    # error and none of them is the model's baked-in test day.
+    for name, value in (
+        ("symbol", symbol), ("cal_date", cal_date),
+        ("provider", provider), ("exchange", exchange),
+    ):
+        if value:
+            payload[name] = value
+
+    if n_runs is not None:
+        payload["n_runs"] = n_runs
+    if exec_algos:
+        payload["exec_algos"] = SimulationResource._serialize_exec_algos(exec_algos)
+
+    # Engine-specific fields are sent whenever the caller set them, on
+    # either engine. The API rejects a field that belongs to the other
+    # engine; dropping it here instead would run the job without the
+    # caller's input and say nothing. Unset defaults are never sent, so a
+    # plain run of either kind carries no stray fields.
+    if scenario is not None:
+        payload["scenario"] = scenario
+    if scenario_params is not None:
+        payload["scenario_params"] = scenario_params
+    if model_id:
+        payload["model_id"] = model_id
+    if duration_minutes is not None:
+        payload["duration_minutes"] = duration_minutes
+    if horizon is not None:
+        payload["horizon"] = horizon
+    if device:
+        payload["device"] = device
+    if model_args is not None:
+        payload["model_args"] = model_args
+    if start_time:
+        payload["start_time"] = start_time
+
+    return payload
+
+
 class SimulationResource:
     """Run agent-based market simulations and read their results.
 
@@ -477,45 +541,13 @@ class SimulationResource:
         ...     time.sleep(20)
         >>> book = client.simulation.get_sim_data(job["sim_ids"][0])
         """
-        payload = {"engine": engine, "seed": seed}
-
-        # The market identity is all-or-nothing on an FM run: sending a blank
-        # field is not the same as omitting it, since some-but-not-all is an
-        # error and none of them is the model's baked-in test day.
-        for name, value in (
-            ("symbol", symbol), ("cal_date", cal_date),
-            ("provider", provider), ("exchange", exchange),
-        ):
-            if value:
-                payload[name] = value
-
-        if n_runs is not None:
-            payload["n_runs"] = n_runs
-        if exec_algos:
-            payload["exec_algos"] = self._serialize_exec_algos(exec_algos)
-
-        # Engine-specific fields are sent whenever the caller set them, on
-        # either engine. The API rejects a field that belongs to the other
-        # engine; dropping it here instead would run the job without the
-        # caller's input and say nothing. Unset defaults are never sent, so a
-        # plain run of either kind carries no stray fields.
-        if scenario is not None:
-            payload["scenario"] = scenario
-        if scenario_params is not None:
-            payload["scenario_params"] = scenario_params
-        if model_id:
-            payload["model_id"] = model_id
-        if duration_minutes is not None:
-            payload["duration_minutes"] = duration_minutes
-        if horizon is not None:
-            payload["horizon"] = horizon
-        if device:
-            payload["device"] = device
-        if model_args is not None:
-            payload["model_args"] = model_args
-        if start_time:
-            payload["start_time"] = start_time
-
+        payload = run_payload(
+            symbol=symbol, cal_date=cal_date, provider=provider, exchange=exchange,
+            engine=engine, n_runs=n_runs, seed=seed, scenario=scenario,
+            scenario_params=scenario_params, exec_algos=exec_algos,
+            model_id=model_id, duration_minutes=duration_minutes, horizon=horizon,
+            device=device, model_args=model_args, start_time=start_time,
+        )
         return self._pro_request("POST", RUN_PATH, json=payload)
 
     @staticmethod

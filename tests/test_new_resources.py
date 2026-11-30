@@ -237,6 +237,54 @@ class TestFixResource:
         FixResource(client).usage()
         assert client.calls[0][:2] == ("GET", "/fix/usage")
 
+    MARKET = dict(symbol="700.HK", cal_date="2025-09-02",
+                  provider="omd", exchange="hkex_securities")
+
+    def test_run_body_is_the_simulation_body_plus_live_fields(self):
+        sim, fix = FakeClient([{}]), FakeClient([{}])
+        SimulationResource(sim).run(**self.MARKET, scenario="flash_crash",
+                                    exec_algos=[{"type": "order_schedule", "rows_csv": "a,b\n1,2\n"}])
+        FixResource(fix).run(**self.MARKET, scenario="flash_crash",
+                             exec_algos=[{"type": "order_schedule", "rows_csv": "a,b\n1,2\n"}],
+                             speed=4, latency_us=250, start="on_logon", horizon_s=120)
+        method, path, kwargs = fix.calls[0]
+        assert (method, path) == ("POST", "/fix/run")
+        body = kwargs["json"]
+        live = {k: body.pop(k) for k in ("speed", "latency_us", "start", "horizon_s")}
+        assert live == {"speed": 4, "latency_us": 250, "start": "on_logon", "horizon_s": 120}
+        assert body == sim.calls[0][2]["json"]
+
+    def test_run_defaults_and_start_at(self):
+        from datetime import datetime, timezone
+        client = FakeClient([{}, {}])
+        FixResource(client).run(**self.MARKET)
+        body = client.calls[0][2]["json"]
+        assert (body["speed"], body["latency_us"], body["start"], body["horizon_s"]) \
+            == (1, 0, "manual", 600)
+        assert "start_at" not in body and "n_runs" not in body
+        FixResource(client).run(**self.MARKET,
+                                start_at=datetime(2026, 12, 1, 9, tzinfo=timezone.utc))
+        assert client.calls[1][2]["json"]["start_at"] == "2026-12-01T09:00:00+00:00"
+
+    def test_unknown_run_argument_fails_before_any_request(self):
+        client = FakeClient()
+        with pytest.raises(TypeError):
+            FixResource(client).run(**self.MARKET, n_run=1)
+        assert client.calls == []
+
+    def test_session_controls(self):
+        client = FakeClient([{}, {}, {}, {}])
+        fix = FixResource(client)
+        fix.start("j1")
+        fix.set_speed("j1", 2.5)
+        fix.stop("j1")
+        fix.get_status("j1")
+        assert [c[:2] for c in client.calls] == [
+            ("POST", "/fix/j1/start"), ("POST", "/fix/j1/speed"),
+            ("POST", "/fix/j1/stop"), ("GET", "/fix/j1"),
+        ]
+        assert client.calls[1][2]["json"] == {"speed": 2.5}
+
 
 class TestSimulationAdditions:
     def test_run_lrm_payload(self):
