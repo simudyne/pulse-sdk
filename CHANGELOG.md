@@ -1,6 +1,29 @@
 # CHANGELOG
 
 
+## v0.9.0-dev.9 (2026-12-03)
+
+### Bug Fixes
+
+- **simulation**: Matching_rules documents queue priority only
+  ([`47d8f6f`](https://github.com/simudyne/pulse-sdk/commit/47d8f6fdef6ede75ef3df20cbfd61d731aa04b33))
+
+- the amend setting is gone: the engine's amend rule is fixed
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Features
+
+- **simulation**: Matching_rules override on run()
+  ([`03a8b39`](https://github.com/simudyne/pulse-sdk/commit/03a8b39ee8126633e0acd9691ce3623f9c6039f2))
+
+- run(matching_rules={...}) sends queue_priority (price_time|price_size) and/or
+  amend_reduce_keeps_priority to POST /simulation/run; keys left out keep the exchange's own rules -
+  omitted when unset; sent on an FM run for the API to reject - contract tests for both
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
 ## v0.9.0-dev.8 (2026-11-27)
 
 ### Bug Fixes
