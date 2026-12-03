@@ -81,8 +81,8 @@ class TestRunSendsWhatTheCallerSet:
     def test_matching_rules_on_fm_run_are_sent_for_the_api_to_reject(self):
         client = FakeClient()
         SimulationResource(client).run(engine="fm", model_id="m",
-                                       matching_rules={"amend_reduce_keeps_priority": False})
-        assert _sent(client)["matching_rules"] == {"amend_reduce_keeps_priority": False}
+                                       matching_rules={"queue_priority": "price_size"})
+        assert _sent(client)["matching_rules"] == {"queue_priority": "price_size"}
 
 
 class TestLrm:

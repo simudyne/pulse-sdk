@@ -244,17 +244,13 @@ class SimulationResource:
             and trending_up buy).
         matching_rules : dict, optional
             ABM only. Overrides how the exchange's book queues orders within a
-            price, for this run. Each exchange has its own rules (every venue
-            today: price-time, and a same-price size reduction keeps its
-            place); a key set here replaces the exchange's, a key left out
-            keeps it. Price always comes first. Keys:
+            price, for this run. Each exchange has its own rule (every venue
+            today: price-time); left out, the exchange's applies. Price always
+            comes first. Key:
 
             - queue_priority (str): "price_time" (earliest order fills first)
               or "price_size" (largest resting quantity first, ties by
               arrival)
-            - amend_reduce_keeps_priority (bool): True keeps a same-price
-              reduction's place in the queue; False sends every amend to the
-              back. A price change or size increase always goes to the back.
 
             Unknown keys or values are a 422. A run that only restates the
             exchange's own rules shares its cached results.
