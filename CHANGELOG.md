@@ -1,6 +1,17 @@
 # CHANGELOG
 
 
+## v0.9.0-dev.10 (2026-12-04)
+
+### Features
+
+- **validation**: Reference_sim_id and reference_file on validation.run
+  ([`9d636a0`](https://github.com/simudyne/pulse-sdk/commit/9d636a0faa227d3c91afd441c546689b65c19e38))
+
+Measure runs against a platform run or your own parquet instead of the historical day. The two files
+  are compared as whole.
+
+
 ## v0.9.0-dev.9 (2026-12-03)
 
 ### Bug Fixes
