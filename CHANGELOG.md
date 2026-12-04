@@ -1,6 +1,21 @@
 # CHANGELOG
 
 
+## v0.9.0-dev.11 (2026-12-04)
+
+### Features
+
+- **simulation**: Engine_overrides on run(), with queue_priority and tick_size
+  ([`485e420`](https://github.com/simudyne/pulse-sdk/commit/485e420150f72fc263308b584ca0230cb40dfbfa))
+
+- run(engine_overrides={...}) replaces matching_rules and sends engine_overrides to POST
+  /simulation/run - New key tick_size: the run's minimum price increment - matching_rules is no
+  longer an argument (a TypeError); the API rejects the old field too - Contract tests for both
+  keys, the omitted case and the FM case
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
 ## v0.9.0-dev.10 (2026-12-04)
 
 ### Features
