@@ -28,9 +28,9 @@ skip an expensive pass.
 
 Time window
 -----------
-``match_window`` chooses which stretch of the trading day is scored: ``False``
-(the default) the whole day, ``True`` the historical day cut to the runs' own
-span, ``["10:00", "10:30"]`` both sides cut to that interval.
+``match_window`` chooses which stretch of the trading day is scored: ``True``
+(the default) the historical day cut to the runs' own span, ``False`` the
+whole day, ``["10:00", "10:30"]`` both sides cut to that interval.
 
 Tick size
 ---------
@@ -49,6 +49,24 @@ not by a parameter here. What is never gated: the L1 and Wasserstein
 ``stylised_fact_verdicts`` for both the historical day and each simulation.
 Those are derived scalars and booleans, not series, so every tier receives
 them.
+
+Comparing two datasets
+----------------------
+The historical day is only the default reference. ``reference_sim_id`` or
+``reference_file`` replaces it, so two datasets, historical or generated, are
+compared directly and whole, as they came: the reference is the first,
+``sim_ids`` / ``sim_files`` the ones evaluated against it. Cut them as you
+want beforehand::
+
+    job = client.validation.run(
+        symbol="BARC", date="2026-06-17", provider="bmll", exchange="lse",
+        reference_file="rollout_a.parquet",
+        sim_files=["rollout_b.parquet"],
+    )
+
+``symbol``, ``date``, ``provider`` and ``exchange`` still name the instrument
+and its tick size. ``metadata["reference"]`` says what the runs were measured
+against.
 """
 
 import json
@@ -285,6 +303,8 @@ class ValidationResource:
         resample_method=None,
         sessions=None,
         match_window=None,
+        reference_sim_id=None,
+        reference_file=None,
         n_levels: int = 10,
         plots=None,
     ) -> dict:
@@ -366,12 +386,13 @@ class ValidationResource:
             Which stretch of the trading day is scored, matched on time of
             day (the generated frames need not carry the historical date).
 
-            - ``None`` or ``False`` (the default): the whole historical day.
-            - ``True``: the historical day is cut to the runs' own span, from
+            - ``None`` or ``True`` (the default): the historical day is cut
+              to the runs' own span, from
               the earliest generated timestamp to the latest across every
               run. Use it for a run shorter than the day, such as a
               30-minute foundation-model rollout, which would otherwise be
               compared with an opening, lunch and close it never simulated.
+            - ``False``: the whole historical day.
             - ``[start, end]``: both the historical day and every run are cut
               to that interval, ends inclusive. Each end is ``"HH:MM"``,
               ``"HH:MM:SS"``, ``"HH:MM:SS.fff"`` or an ISO timestamp whose
@@ -381,7 +402,16 @@ class ValidationResource:
             ``metadata["historical_window"]`` in the result reports what was
             applied: ``mode`` (``"off"``, ``"simulation"`` or
             ``"interval"``), ``start``, ``end`` and the row counts before and
-            after.
+            after. Against the historical day only: with a reference the two
+            sides are compared whole.
+        reference_sim_id : str, optional
+            A platform simulation to measure the runs against in place of the
+            historical day.
+        reference_file : path, ``(filename, bytes)`` or DataFrame, optional
+            Your own parquet to measure the runs against in place of the
+            historical day, in pulse format. At most one of
+            ``reference_sim_id`` and ``reference_file``; neither counts toward
+            the 25 runs. The two sides are compared whole, as they came.
         n_levels : int, default 10
             Book levels to measure over.
         plots : bool or list of str, optional
@@ -416,10 +446,12 @@ class ValidationResource:
             empty, more than 25 runs are passed in total, ``n_levels`` is
             below 1, ``resample_method`` is not one of
             ``RESAMPLE_METHODS``, ``"pulseflow"`` comes without ``sessions``
-            (or ``sessions`` without it), or ``match_window`` is not a bool
-            or a two-item list. Also raised when a named population maps to a
-            single string or a non-iterable instead of a list of runs, and
-            when the API accepts the request but returns no ``job_id``.
+            (or ``sessions`` without it), ``match_window`` is not a bool
+            or a two-item list, or both ``reference_sim_id`` and
+            ``reference_file`` are given. Also raised when a named population
+            maps to a single string or a non-iterable instead of a list of
+            runs, and when the API accepts the request but returns no
+            ``job_id``.
         PulseAPIError
             403 on the free tier. 422 when the API rejects the config — an
             unreadable ``match_window`` interval or one that ends before it
@@ -502,6 +534,15 @@ class ValidationResource:
         ...     resample_method="pulseflow",
         ...     sessions=[[8, 0, 16, 30]],
         ... )
+
+        One rollout against another, both whole:
+
+        >>> job = client.validation.run(
+        ...     symbol="BARC", date="2025-09-02",
+        ...     provider="bmll", exchange="lse",
+        ...     reference_sim_id="sim_abc",
+        ...     sim_ids=["sim_def"],
+        ... )
         """
         if sim_ids is None and sim_files is None:
             raise ValueError("Pass sim_ids, sim_files, or both")
@@ -522,6 +563,8 @@ class ValidationResource:
             )
         if n_levels < 1:
             raise ValueError("n_levels must be at least 1")
+        if reference_sim_id is not None and reference_file is not None:
+            raise ValueError("Pass reference_sim_id or reference_file, not both")
         if resample_method is not None and resample_method not in RESAMPLE_METHODS:
             raise ValueError(f"resample_method must be one of {RESAMPLE_METHODS}")
         if resample_method == "pulseflow" and not sessions:
@@ -555,30 +598,29 @@ class ValidationResource:
         # Platform runs alone go as JSON; anything with files of your own
         # goes multipart, because bytes cannot travel in the JSON body. The
         # upload endpoint takes sim_ids too, so a mixed job is one request.
-        if sim_files is None:
-            submitted = self._client._request(
-                "POST",
-                RUN_PATH,
-                json={
-                    "symbol": symbol,
-                    "date": date,
-                    "provider": provider,
-                    "exchange": exchange,
-                    "sim_ids": (
-                        {k: list(v) for k, v in sim_ids.items()}
-                        if isinstance(sim_ids, dict)
-                        else list(sim_ids)
-                    ),
-                    "config": config,
-                },
-            )
+        if sim_files is None and reference_file is None:
+            body = {
+                "symbol": symbol,
+                "date": date,
+                "provider": provider,
+                "exchange": exchange,
+                "sim_ids": (
+                    {k: list(v) for k, v in sim_ids.items()}
+                    if isinstance(sim_ids, dict)
+                    else list(sim_ids)
+                ),
+                "config": config,
+            }
+            if reference_sim_id is not None:
+                body["reference_sim_id"] = reference_sim_id
+            submitted = self._client._request("POST", RUN_PATH, json=body)
         else:
             # The uploads take the first slots of the combined run list and
             # the platform runs follow. Only the uploads' own grouping is sent:
             # the server offsets the platform runs past the files and names a
             # bare list on either side, so the offset has one implementation
             # rather than two that can disagree.
-            flat, groups = _flatten(sim_files, offset=0, unnamed=None)
+            flat, groups = _flatten(sim_files or [], offset=0, unnamed=None)
 
             # Three-tuple parts: the content type matters to the server's
             # multipart parser, so it is sent explicitly.
@@ -586,6 +628,17 @@ class ValidationResource:
                 ("sim_files", (*_frame_to_parquet(entry, i), "application/octet-stream"))
                 for i, entry in enumerate(flat)
             ]
+            # The reference rides as its own part, never as one of the runs.
+            if reference_file is not None:
+                files.append(
+                    (
+                        "reference_file",
+                        (
+                            *_frame_to_parquet(reference_file, 0),
+                            "application/octet-stream",
+                        ),
+                    )
+                )
             # Multipart has no nesting, so the grouping rides in the config
             # and the ids in a JSON string field.
             if groups:
@@ -603,6 +656,8 @@ class ValidationResource:
                     if isinstance(sim_ids, dict)
                     else list(sim_ids)
                 )
+            if reference_sim_id is not None:
+                data["reference_sim_id"] = reference_sim_id
             submitted = self._client._request(
                 "POST", UPLOAD_PATH, files=files, data=data
             )
