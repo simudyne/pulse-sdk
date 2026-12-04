@@ -68,6 +68,23 @@ class TestRunSendsWhatTheCallerSet:
         assert body["scenario_params"] == {"impact_multiplier": 2.0}
 
 
+    def test_matching_rules_reach_the_api(self):
+        client = FakeClient()
+        SimulationResource(client).run(**MARKET, matching_rules={"queue_priority": "price_size"})
+        assert _sent(client)["matching_rules"] == {"queue_priority": "price_size"}
+
+    def test_unset_matching_rules_are_omitted(self):
+        client = FakeClient()
+        SimulationResource(client).run(**MARKET)
+        assert "matching_rules" not in _sent(client)
+
+    def test_matching_rules_on_fm_run_are_sent_for_the_api_to_reject(self):
+        client = FakeClient()
+        SimulationResource(client).run(engine="fm", model_id="m",
+                                       matching_rules={"queue_priority": "price_size"})
+        assert _sent(client)["matching_rules"] == {"queue_priority": "price_size"}
+
+
 class TestLrm:
     def test_start_time_and_scenario_reach_the_api(self):
         client = FakeClient()

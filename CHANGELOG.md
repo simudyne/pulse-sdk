@@ -1,7 +1,279 @@
 # CHANGELOG
 
 
-## v0.9.0 (2026-10-02)
+## v0.9.0-dev.9 (2026-12-03)
+
+### Bug Fixes
+
+- **simulation**: Matching_rules documents queue priority only
+  ([`47d8f6f`](https://github.com/simudyne/pulse-sdk/commit/47d8f6fdef6ede75ef3df20cbfd61d731aa04b33))
+
+- the amend setting is gone: the engine's amend rule is fixed
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Features
+
+- **simulation**: Matching_rules override on run()
+  ([`03a8b39`](https://github.com/simudyne/pulse-sdk/commit/03a8b39ee8126633e0acd9691ce3623f9c6039f2))
+
+- run(matching_rules={...}) sends queue_priority (price_time|price_size) and/or
+  amend_reduce_keeps_priority to POST /simulation/run; keys left out keep the exchange's own rules -
+  omitted when unset; sent on an FM run for the API to reject - contract tests for both
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+## v0.9.0-dev.8 (2026-11-27)
+
+### Bug Fixes
+
+- Changes to the notebook wordings
+  ([`f6a754e`](https://github.com/simudyne/pulse-sdk/commit/f6a754e5ae04e0df0f4696d14ed78b89e851f0dd))
+
+### Features
+
+- **examples**: Production API notebooks, run and saved with results
+  ([`3dafc43`](https://github.com/simudyne/pulse-sdk/commit/3dafc439212cdae99b3c2f3e8d8c358f87570cfa))
+
+- 00-first-run: models, a 3-draw FM run on the test day, poll, mid/book/spread, what models and GPUs
+  your account has, how to request more, a T4 GPU run - 01-your-own-day: pick a symbol-day from the
+  catalogue and run it - 02-exec-algos: TWAP, VWAP over 3 draws and a CSS schedule vs their
+  baselines - 03-previous-results: get_jobs, rebuild a run from its id, the cached library - wait()
+  polls until every run's results are readable, not just is_complete - Simudyne header with a
+  Production banner and links to pulse.simudyne.com/docs - Executed against pulse-api.simudyne.com
+  with simudyne-pulse 0.9.0
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+## v0.9.0-dev.7 (2026-11-27)
+
+### Bug Fixes
+
+- **docs**: Order_schedule takes only rows or rows_csv, no random_offset
+  ([`5e19c1c`](https://github.com/simudyne/pulse-sdk/commit/5e19c1c65c548a9e9a41e9099c97b45948763446))
+
+- simulation.run docstring: any key on an order_schedule other than rows / rows_csv (side,
+  random_offset, ...) is a 422; random_offset is a TWAP / VWAP option
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Claude-Session: https://claude.ai/code/session_01XFUfKECAtxRKhHspsXEkFa
+
+- **simulation**: Event check basis follows the sourcing standard
+  ([`9dff355`](https://github.com/simudyne/pulse-sdk/commit/9dff35533a86d0bc99b8ea568715557c359473d8))
+
+- get_sim_events docstring: "doc" now means a qualifying source states the figure (legislation,
+  official guidance, a final enforcement finding, a published peer-reviewed article); derived
+  figures are "default" - Docstring only; no behaviour change
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+- **simulation**: Schedule report docstring reads skips from end and end_reason
+  ([`8bed2de`](https://github.com/simudyne/pulse-sdk/commit/8bed2de44ea1e1f300cd5713dac6ab0f5f078b16))
+
+- get_sim_schedule_report no longer lists status/skip_reason; a skipped row is end "skipped" with
+  the reason in end_reason
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Claude-Session: https://claude.ai/code/session_01XFUfKECAtxRKhHspsXEkFa
+
+- **simulation**: Schedule report docstring says time order
+  ([`70be852`](https://github.com/simudyne/pulse-sdk/commit/70be852cc1bf9404a00b7334afd5445e710f8ca5))
+
+- get_sim_schedule_report rows come in time order; rows with the same time keep their file order
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Claude-Session: https://claude.ai/code/session_01XFUfKECAtxRKhHspsXEkFa
+
+### Features
+
+- **data**: One filter set and one row shape for available_data and calibrated_data
+  ([`c36a955`](https://github.com/simudyne/pulse-sdk/commit/c36a9550e0de301a7f9699c819decb63b7978a13))
+
+- Both calls take the same filters: date ranges, calibration_status (available only), stats bounds,
+  reference data, calibratable, scanned_only, include_stats - Rows are per-date objects with the
+  day's latest calibration state and error, and (demo tier) scanned, calibratable and its reason,
+  event counts and stats; calibrated_data's available_dates becomes dates -
+  include_calibration_state is gone: calibration state is always on each date - calibrate documents
+  the new 422s (no market data, cannot be calibrated) and how to follow a failed day
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+- **simulation**: Document v3 events, schedule rows and schedule-orders
+  ([`04c4a6d`](https://github.com/simudyne/pulse-sdk/commit/04c4a6d475158b06e6e0c960795d486d463d550b))
+
+- get_sim_events docstring: every event type (any data and simulation only), checks with basis and
+  source, order_ids on order-level and window-level types, roles in refs, aggressor ids for the
+  account rules - Notes on the schedule-orders endpoint (role, tested_against, rules, meets_rules,
+  amends, thresholds), read through the client's session - run(): css rows documented, with
+  peg_limit_ticks and amend rows; get_sim_event documents its signature
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+- **simulation**: Get_sim_events and get_sim_event
+  ([`636a7fc`](https://github.com/simudyne/pulse-sdk/commit/636a7fc9bad4ee2a4d163945d7f407116605ce06))
+
+- simulation.get_sim_events(sim_id): the event detector's findings on a run, with the order ids
+  behind spoofing-like events - simulation.get_sim_event(sim_id, event_id): one event with its
+  signature - tests pin both paths and that css "rows" pass through unchanged
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+- **simulation**: Get_sim_schedule_orders
+  ([`ed30dc0`](https://github.com/simudyne/pulse-sdk/commit/ed30dc09d17dddfc443374b2f15ea536f114354e))
+
+- client.simulation.get_sim_schedule_orders(sim_id) reads GET
+  /simulation/results/{sim_id}/schedule-orders: every scheduled order with its role, tested_against,
+  rules, meets_rules and amends, plus the thresholds the rules used - get_sim_events points to it
+  instead of the raw URL - unit test for the path
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+- **simulation**: Get_sim_schedule_report
+  ([`168fd7d`](https://github.com/simudyne/pulse-sdk/commit/168fd7da665d2d0e3e7743fc419997e1b23e56da))
+
+- client.simulation.get_sim_schedule_report(sim_id) returns the run's per-schedule-row report as a
+  list of dicts, from GET /simulation/results/{sim_id}/schedule-report - Document
+  schedule_rows_skipped / schedule_skip_reasons in exec_results, schedule_report.parquet in
+  get_sim_data and has_schedule_report in list_sim_files
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Claude-Session: https://claude.ai/code/session_01XFUfKECAtxRKhHspsXEkFa
+
+- **simulation**: Order_schedule replaces css in exec_algos
+  ([`ed1754e`](https://github.com/simudyne/pulse-sdk/commit/ed1754ef0b706dc9011716f8dc6be3f7ef5ed528))
+
+- Document type "order_schedule" with rows / rows_csv; css is refused by the API and a list of
+  market orders is market rows - Drop the time -> quantity "orders" conversion from exec algo
+  serialisation; no schedule-level side in docs or examples - Note execution metrics are for the
+  side with the most volume and FM schedules must be one-sided market orders - Update tests to send
+  order_schedule
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Claude-Session: https://claude.ai/code/session_01XFUfKECAtxRKhHspsXEkFa
+
+- **simulation**: Schedules as CSV
+  ([`4d7d285`](https://github.com/simudyne/pulse-sdk/commit/4d7d28526355470d425444a7177f8e643b111847))
+
+- exec_algos css entries take rows_csv: CSV text, a .csv path (str or Path) or a pandas / polars
+  DataFrame; the SDK sends CSV text - run() docstring describes rows_csv with an example
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Claude-Session: https://claude.ai/code/session_01XFUfKECAtxRKhHspsXEkFa
+
+
+## v0.9.0-dev.6 (2026-11-24)
+
+### Features
+
+- **data**: Shared filters and per-date rows for available_data and calibrated_data
+  ([`7d7d19a`](https://github.com/simudyne/pulse-sdk/commit/7d7d19ad1f26a78cf1ff9a27d09046eb180cc3c5))
+
+- available_data and calibrated_data take the same filters: symbol, q, provider, exchange, date or
+  date_from/date_to, and calibration_status ("calibrated", "failed", "in_progress"); available_data
+  also keeps model_id, and both keep limit/offset - Both return {total, limit, offset, symbols};
+  each instrument carries reference data, date_count, calibrated_count, first/last date, averages
+  and a dates list of per-day objects with the day's latest calibration status, stage, error, update
+  time, pulse_version and day stats - Breaking for callers: calibrated_data's available_dates is now
+  dates; available_data's dates are objects, not strings; the include_calibration_state argument is
+  removed (state is always on each date) - calibrate documents the 422 for a day with no raw data
+  (weekend, holiday, not delivered) and how to see a failed day (calibration_status "failed",
+  calibration_error) through available_data - README quick start reads dates from the new rows;
+  tests cover the shared filters, the removed flag and the shared docstrings
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+## v0.9.0-dev.5 (2026-11-11)
+
+### Features
+
+- **simulation**: Start_time for foundation-model runs
+  ([`7d5343d`](https://github.com/simudyne/pulse-sdk/commit/7d5343dccc8490171b74bd6b9efc603d11709e92))
+
+- simulation.run(start_time="HH:MM[:SS]") starts an FM run mid-session; sent only when set, so
+  existing calls carry no new field - documented with the other FM-only arguments - test: sent when
+  set, absent otherwise, never on an ABM run
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+## v0.9.0-dev.4 (2026-10-21)
+
+### Bug Fixes
+
+- **deps**: Pin pip 26.2.2, uv 0.13.4 and certifi>=2026.10.19
+  ([`cf16f74`](https://github.com/simudyne/pulse-sdk/commit/cf16f74deb6faefacce64676c8708cac3c575acc))
+
+- Require certifi>=2026.10.19 - Upgrade pip to 26.2.2 and certifi in the test and release workflows
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+## v0.9.0-dev.3 (2026-10-13)
+
+### Bug Fixes
+
+- **client**: Never resend a submit whose answer was lost
+  ([`81f5840`](https://github.com/simudyne/pulse-sdk/commit/81f5840ef300197f4863dffa74f5dc92b7c40710))
+
+- retries are now per method: reads (GET, and the bulk download) retry on 502/503/504, timeouts and
+  connection errors as before; calls that create or change something (simulation.run,
+  validation.run, run_lrm, api_keys.create/revoke, fm.live and the fm admin calls) retry only on 503
+  or a connection that never opened, so a 502, 504 or read timeout after the API queued a job no
+  longer queues a second one - 429 is retried only with Retry-After (honoured, capped at 60 s); the
+  download-quota 429 is raised at once instead of after ~7 s of sleeps - validation.get_job writes
+  figures and adds plot_paths only when something was drawn, not on every poll - validation.run
+  reads generator groups once, so they are no longer exhausted by the count and sent empty -
+  fm.register takes testdata, which the API already accepts - docstrings updated to the new retry
+  behaviour
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Features
+
+- **validation**: Match_window, and docstrings corrected against the API
+  ([`ee3fb6d`](https://github.com/simudyne/pulse-sdk/commit/ee3fb6d619d876cc1d9760d06d37061e9a6767ce))
+
+- validation.run takes match_window: False/None (whole day), True (the historical day cut to the
+  runs' own span) or [start, end] (both sides cut to that interval); the shape is checked locally,
+  the interval by the API (422) - every public method's docstring checked against pulse-api-pod:
+  tier gates (pro or demo; admin flag for fm registry/register/activate/ deactivate), return shapes
+  (calibrate has no job id, run_lrm no sim_ids), the error codes each route really returns, and
+  claims that were not true (key limit, malformed-date 422, synchronous validation failures, FIX 4.4
+  — the venue is FIX 5.0 SP2 over FIXT.1.1) - examples made self-contained and correct:
+  complete/completed and error/failed statuses, list_jobs params, plot file names
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+## v0.9.0-dev.2 (2026-10-06)
+
+### Features
+
+- **sdk**: Resample_method and sessions replace sample_period and match_generated_sample
+  ([`6a63873`](https://github.com/simudyne/pulse-sdk/commit/6a63873f1467476b427ae728016c3785547a427f))
+
+Matches pulse-api-pod's ValidationConfig. validation.run() takes resample_method ("last" or
+  "pulseflow") and sessions ([[start_h, start_m, end_h, end_m], ...], end exclusive). "pulseflow"
+  puts the historical day on PulseFLOW's own training grid (pulse-check >= 1.24.1), so a PulseFLOW
+  run is scored against the data it was trained on; it needs sessions, and sessions are refused
+  without it, before any request is made.
+
+sample_period and match_generated_sample are removed, as the API now rejects them: in lob mode the
+  grid is read off the generated frames.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+## v0.9.0-dev.1 (2026-10-02)
 
 ### Bug Fixes
 
