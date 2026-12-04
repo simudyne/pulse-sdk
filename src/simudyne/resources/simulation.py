@@ -172,7 +172,7 @@ class SimulationResource:
         device: str = "",
         model_args: dict = None,
         start_time: str = "",
-        matching_rules: dict = None,
+        engine_overrides: dict = None,
     ):
         """Submit a simulation run to be executed asynchronously.
 
@@ -242,18 +242,23 @@ class SimulationResource:
             There is no side: each scenario sets its own direction
             (flash_crash, gradual_selloff and trending_down sell; buy_panic
             and trending_up buy).
-        matching_rules : dict, optional
-            ABM only. Overrides how the exchange's book queues orders within a
-            price, for this run. Each exchange has its own rule (every venue
-            today: price-time); left out, the exchange's applies. Price always
-            comes first. Key:
+        engine_overrides : dict, optional
+            ABM only. Overrides engine settings for this run; keys left out
+            keep the symbol-day's own. Keys:
 
-            - queue_priority (str): "price_time" (earliest order fills first)
-              or "price_size" (largest resting quantity first, ties by
-              arrival)
+            - queue_priority (str): how the book queues orders within a price.
+              "price_time" (earliest order fills first) or "price_size"
+              (largest resting quantity first, ties by arrival). Left out, the
+              exchange's own (every venue today: price-time). Price always
+              comes first.
+            - tick_size (float): the minimum price increment for the run, in
+              the instrument's currency, e.g. 0.005. Left out, the
+              calibration day's tick. Order distances calibrated on the real
+              tick keep their price on the new one.
 
             Unknown keys or values are a 422. A run that only restates the
-            exchange's own rules shares its cached results.
+            symbol-day's own settings shares its cached results. Replaces
+            matching_rules, which the API now rejects.
         exec_algos : list of dict, optional
             Execution algorithms, same shape and meaning on both engines. Each
             entry needs "type":
@@ -516,8 +521,8 @@ class SimulationResource:
             payload["scenario"] = scenario
         if scenario_params is not None:
             payload["scenario_params"] = scenario_params
-        if matching_rules is not None:
-            payload["matching_rules"] = matching_rules
+        if engine_overrides is not None:
+            payload["engine_overrides"] = engine_overrides
         if model_id:
             payload["model_id"] = model_id
         if duration_minutes is not None:

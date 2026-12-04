@@ -68,21 +68,26 @@ class TestRunSendsWhatTheCallerSet:
         assert body["scenario_params"] == {"impact_multiplier": 2.0}
 
 
-    def test_matching_rules_reach_the_api(self):
+    def test_engine_overrides_reach_the_api(self):
         client = FakeClient()
-        SimulationResource(client).run(**MARKET, matching_rules={"queue_priority": "price_size"})
-        assert _sent(client)["matching_rules"] == {"queue_priority": "price_size"}
+        SimulationResource(client).run(**MARKET, engine_overrides={"queue_priority": "price_size",
+                                                                    "tick_size": 0.005})
+        assert _sent(client)["engine_overrides"] == {"queue_priority": "price_size", "tick_size": 0.005}
 
-    def test_unset_matching_rules_are_omitted(self):
+    def test_unset_engine_overrides_are_omitted(self):
         client = FakeClient()
         SimulationResource(client).run(**MARKET)
-        assert "matching_rules" not in _sent(client)
+        assert "engine_overrides" not in _sent(client)
 
-    def test_matching_rules_on_fm_run_are_sent_for_the_api_to_reject(self):
+    def test_engine_overrides_on_fm_run_are_sent_for_the_api_to_reject(self):
         client = FakeClient()
         SimulationResource(client).run(engine="fm", model_id="m",
-                                       matching_rules={"queue_priority": "price_size"})
-        assert _sent(client)["matching_rules"] == {"queue_priority": "price_size"}
+                                       engine_overrides={"queue_priority": "price_size"})
+        assert _sent(client)["engine_overrides"] == {"queue_priority": "price_size"}
+
+    def test_matching_rules_is_no_longer_an_argument(self):
+        with pytest.raises(TypeError):
+            SimulationResource(FakeClient()).run(**MARKET, matching_rules={"queue_priority": "price_size"})
 
 
 class TestLrm:
