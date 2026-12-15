@@ -173,6 +173,7 @@ class SimulationResource:
         model_args: dict = None,
         start_time: str = "",
         engine_overrides: dict = None,
+        imbalance_response: float | str = None,
     ):
         """Submit a simulation run to be executed asynchronously.
 
@@ -259,6 +260,12 @@ class SimulationResource:
             Unknown keys or values are a 422. A run that only restates the
             symbol-day's own settings shares its cached results. Replaces
             matching_rules, which the API now rejects.
+        imbalance_response : float or str, optional
+            ABM only. How far aggressive orders lean with the queue imbalance
+            at the best bid and ask: a number from 0 (not at all) to 1, or
+            "calibrated" for the calibration day's own fitted value. Left out,
+            the API uses "calibrated". A day without a fitted value runs
+            with 0.
         exec_algos : list of dict, optional
             Execution algorithms, same shape and meaning on both engines. Each
             entry needs "type":
@@ -523,6 +530,8 @@ class SimulationResource:
             payload["scenario_params"] = scenario_params
         if engine_overrides is not None:
             payload["engine_overrides"] = engine_overrides
+        if imbalance_response is not None:
+            payload["imbalance_response"] = imbalance_response
         if model_id:
             payload["model_id"] = model_id
         if duration_minutes is not None:

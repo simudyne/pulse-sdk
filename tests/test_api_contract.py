@@ -85,6 +85,17 @@ class TestRunSendsWhatTheCallerSet:
                                        engine_overrides={"queue_priority": "price_size"})
         assert _sent(client)["engine_overrides"] == {"queue_priority": "price_size"}
 
+    @pytest.mark.parametrize("value", [0, 0.4, "calibrated"])
+    def test_imbalance_response_reaches_the_api(self, value):
+        client = FakeClient()
+        SimulationResource(client).run(**MARKET, imbalance_response=value)
+        assert _sent(client)["imbalance_response"] == value
+
+    def test_unset_imbalance_response_is_omitted(self):
+        client = FakeClient()
+        SimulationResource(client).run(**MARKET)
+        assert "imbalance_response" not in _sent(client)
+
     def test_matching_rules_is_no_longer_an_argument(self):
         with pytest.raises(TypeError):
             SimulationResource(FakeClient()).run(**MARKET, matching_rules={"queue_priority": "price_size"})
