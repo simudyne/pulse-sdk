@@ -264,8 +264,8 @@ class SimulationResource:
             ABM only. How far aggressive orders lean with the queue imbalance
             at the best bid and ask: a number from 0 (not at all) to 1, or
             "calibrated" for the calibration day's own fitted value. Left out,
-            the API uses "calibrated"; a day calibrated before the value
-            existed then fails until it is recalibrated, or pass a number.
+            the API uses "calibrated". A day without a fitted value runs
+            with 0.
         exec_algos : list of dict, optional
             Execution algorithms, same shape and meaning on both engines. Each
             entry needs "type":
