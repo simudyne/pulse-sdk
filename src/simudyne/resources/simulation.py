@@ -173,6 +173,7 @@ class SimulationResource:
         model_args: dict = None,
         start_time: str = "",
         engine_overrides: dict = None,
+        limit: int = None,
     ):
         """Submit a simulation run to be executed asynchronously.
 
@@ -339,8 +340,12 @@ class SimulationResource:
         horizon : int, optional
             FM only. A raw frame count; the older form of ``duration_minutes``
             and applied only when that is unset.
-        device : {'cpu', 'gpu', ''}, default ''
-            FM only. Overrides the model's declared default compute.
+        device : str, default ''
+            FM only. A compute profile name from
+            :meth:`~simudyne.resources.fm.FmResource.compute_profiles`
+            (``"cpu"``, ``"t4"``, ``"a100"``, ...), ``"gpu"`` for the
+            environment's default GPU, or empty for the model's own default.
+            GPU profiles need a per-account grant.
         model_args : dict, optional
             FM only. Per-run overrides of the model's declared knobs, e.g.
             ``{"temperature": 0.7}``. Unknown or out-of-range keys are
@@ -351,6 +356,13 @@ class SimulationResource:
             open. The warm-start context is the rows just after it, so
             ``duration_minutes`` counts from here; it must fall inside
             continuous trading.
+        limit : int, optional
+            Score models only (a model whose ``task`` is ``"score"``): score at
+            most this many windows of the day, a quick look before a full-day
+            run. A simulate model refuses it; a score model refuses
+            ``n_runs`` > 1, ``exec_algos``, ``duration_minutes``, ``horizon``
+            and ``start_time``. The run gets one sim_id whose output is
+            ``scores.parquet``.
 
         Returns
         -------
@@ -535,6 +547,8 @@ class SimulationResource:
             payload["model_args"] = model_args
         if start_time:
             payload["start_time"] = start_time
+        if limit is not None:
+            payload["limit"] = limit
 
         return self._pro_request("POST", RUN_PATH, json=payload)
 

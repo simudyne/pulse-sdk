@@ -21,6 +21,7 @@ Workflow:
 """
 
 MODELS_PATH = "/fm/models"
+COMPUTE_PROFILES_PATH = "/fm/compute-profiles"
 REGISTRY_PATH = "/fm/models/registry"
 LIVE_PATH = "/fm/live"
 
@@ -84,6 +85,8 @@ class FmResource:
             - model_args (dict): the knobs it accepts, each
               ``{type, default, min, max, choices, description}``
             - resources (dict): ``{cpu, memory, gpu}`` it is scheduled with
+            - task (str): ``"simulate"`` (generates a market) or ``"score"``
+              (scores a real day window by window; run it with ``limit``)
 
         Raises
         ------
@@ -111,6 +114,29 @@ class FmResource:
         {'type': 'float', 'default': 1.0, 'min': 0.1, 'max': 2.0, ...}
         """
         return self._client._request("GET", MODELS_PATH)
+
+    def compute_profiles(self):
+        """The compute this environment offers a foundation-model run.
+
+        Any ``name`` returned is a valid ``device`` for
+        :meth:`~simudyne.resources.simulation.SimulationResource.run`;
+        ``"gpu"`` means ``default_gpu``. GPU profiles need a per-account grant.
+
+        Requires a pro-tier key.
+
+        Returns
+        -------
+        dict
+            ``{profiles, default_gpu}``, where ``profiles`` is a list of
+            ``{name, gpu, label, price_per_hour}`` (price approximate, None
+            when not configured) and ``default_gpu`` is a profile name or None.
+
+        Examples
+        --------
+        >>> [p["name"] for p in client.fm.compute_profiles()["profiles"]]
+        ['cpu', 'a100', 't4']
+        """
+        return self._client._request("GET", COMPUTE_PROFILES_PATH)
 
     def registry(self):
         """Admin: the latest registry row for every model, active or not.

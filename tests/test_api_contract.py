@@ -85,6 +85,21 @@ class TestRunSendsWhatTheCallerSet:
                                        engine_overrides={"queue_priority": "price_size"})
         assert _sent(client)["engine_overrides"] == {"queue_priority": "price_size"}
 
+    def test_limit_reaches_the_api(self):
+        client = FakeClient()
+        SimulationResource(client).run(**MARKET, engine="fm", model_id="scorer", limit=8)
+        assert _sent(client)["limit"] == 8
+
+    def test_unset_limit_is_omitted(self):
+        client = FakeClient()
+        SimulationResource(client).run(**MARKET, engine="fm", model_id="m")
+        assert "limit" not in _sent(client)
+
+    def test_device_names_a_compute_profile(self):
+        client = FakeClient()
+        SimulationResource(client).run(**MARKET, engine="fm", model_id="m", device="t4")
+        assert _sent(client)["device"] == "t4"
+
     def test_matching_rules_is_no_longer_an_argument(self):
         with pytest.raises(TypeError):
             SimulationResource(FakeClient()).run(**MARKET, matching_rules={"queue_priority": "price_size"})
