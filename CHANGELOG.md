@@ -1,6 +1,32 @@
 # CHANGELOG
 
 
+## v0.9.0-dev.12 (2026-12-15)
+
+### Bug Fixes
+
+- **simulation**: Document the imbalance_response fallback
+  ([`b326f29`](https://github.com/simudyne/pulse-sdk/commit/b326f2987e75957e6f547b9e6b6a6aa18a44f29a))
+
+- Docstring only: a day without a fitted value runs with 0
+
+Refs: CAP-148
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Features
+
+- **simulation**: Imbalance_response on run()
+  ([`bb6cc8b`](https://github.com/simudyne/pulse-sdk/commit/bb6cc8ba040fa11122e19d76f7f6fb07bfcd7c64))
+
+- run(imbalance_response=...) sends a number in [0, 1] or "calibrated" to POST /simulation/run; left
+  out, the API's default ("calibrated") applies - Contract tests for the sent and omitted cases
+
+Refs: CAP-148
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
 ## v0.9.0-dev.11 (2026-12-04)
 
 ### Features
